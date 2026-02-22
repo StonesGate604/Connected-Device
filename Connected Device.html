@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>IoT 智能锅具监控</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            transition: background-color 0.5s ease; /* 用于全屏变红的平滑过渡 */
+            overflow: hidden;
+        }
+
+        /* 数据显示面板 */
+        #ui-layer {
+            position: absolute;
+            left: 10%;
+            top: 15%;
+            z-index: 10;
+            pointer-events: none; /* 让鼠标事件穿透到下层的 p5.js */
+        }
+
+        .time { font-size: 24px; color: #666; margin-bottom: 40px; }
+        .label { font-size: 18px; color: #bbb; letter-spacing: 1px; margin-bottom: 5px; }
+        .value { font-size: 80px; font-weight: 500; color: #000; margin-bottom: 30px; }
+
+        /* 报警图标 */
+        #alarm-icon {
+            position: absolute;
+            right: 5%;
+            top: 5%;
+            width: 40px;
+            opacity: 0.3;
+            transition: opacity 0.3s;
+        }
+        #alarm-icon.active {
+            opacity: 1;
+            animation: blink 0.5s infinite alternate;
+        }
+        @keyframes blink {
+            from { transform: scale(1); filter: drop-shadow(0 0 2px red); }
+            to { transform: scale(1.2); filter: drop-shadow(0 0 10px red); }
+        }
+
+        /* 报警时的全局状态 */
+        body.warning-mode {
+            background-color: #ffcccc;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div class="time" id="clock">11:56</div>
+        
+        <div class="label">TEMPERATURE</div>
+        <div class="value"><span id="temp-val">40</span>°C</div>
+        
+        <div class="label">HUMIDITY</div>
+        <div class="value"><span id="hum-val">45</span>% rH</div>
+    </div>
+
+    <img id="alarm-icon" src="https://cdn-icons-png.flaticon.com/512/564/564619.png" alt="报警">
+
+    <script>
+        let temp = 40;
+        let humidity = 45;
+        let thresholdTemp = 60;   // 渐变出现的阈值
+        let timerDuration = 3000; // 持续高温 3 秒后报警
+        
+        let glowAlpha = 0;
+        let startTime = 0;
+        let isWarning = false;
+
+        // p5.js 绘图部分
+        function setup() {
+            let canvas = createCanvas(windowWidth, windowHeight);
+            canvas.style('display', 'block');
+            canvas.style('z-index', '1');
+            noStroke();
+        }
+
+        function draw() {
+            clear(); // 保持背景透明，显示 HTML 的背景色
+
+            // 1. 模拟数据获取 (实际项目中请替换为 fetchIoTData())
+            simulateData();
+
+            // 2. 逻辑控制
+            if (temp > thresholdTemp) {
+                glowAlpha = lerp(glowAlpha, 255, 0.05);
+                if (startTime === 0) startTime = millis();
+                
+                if (millis() - startTime > timerDuration) {
+                    triggerWarning(true);
+                }
+            } else {
+                glowAlpha = lerp(glowAlpha, 0, 0.1);
+                startTime = 0;
+                triggerWarning(false);
+            }
+
+            // 3. 绘制锅后面的热气渐变 (图二)
+            if (glowAlpha > 0) {
+                drawGlow(width * 0.7, height * 0.45, 500 * (glowAlpha/255));
+            }
+
+            // 4. 绘制平底锅 (图一)
+            drawPan(width * 0.7, height * 0.45);
+        }
+
+        function drawGlow(x, y, maxD) {
+            push();
+            for (let d = maxD; d > 0; d -= 10) {
+                let inter = map(d, 0, maxD, 0, 1);
+                let c = color(255, 160, 50, glowAlpha * (1 - inter) * 0.5);
+                fill(c);
+                ellipse(x, y, d, d);
+            }
+            pop();
+        }
+
+        function drawPan(x, y) {
+            push();
+            translate(x, y);
+            // 锅柄
+            fill(180, 140, 100);
+            stroke(0, 50);
+            rect(-12, 120, 24, 180, 8);
+            // 锅体
+            fill(60);
+            ellipse(0, 0, 310, 310);
+            fill(100);
+            ellipse(0, 0, 290, 290);
+            pop();
+        }
+
+        function triggerWarning(state) {
+            isWarning = state;
+            if (state) {
+                document.body.classList.add('warning-mode');
+                document.getElementById('alarm-icon').classList.add('active');
+            } else {
+                document.body.classList.remove('warning-mode');
+                document.getElementById('alarm-icon').classList.remove('active');
+            }
+        }
+
+        function simulateData() {
+            // 鼠标点击屏幕模拟温度上升
+            if (mouseIsPressed) {
+                temp = lerp(temp, 85, 0.1);
+            } else {
+                temp = lerp(temp, 40, 0.05);
+            }
+            // 更新 HTML 中的数值
+            document.getElementById('temp-val').innerText = nf(temp, 1, 1);
+            document.getElementById('hum-val').innerText = nf(humidity, 1, 0);
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+
+        // 定时拉取服务器数据的函数模板
+        async function fetchIoTData() {
+            try {
+                const res = await fetch('你的服务器地址');
+                const data = await res.json();
+                temp = data.temp;
+                humidity = data.humidity;
+            } catch (e) { console.log("Waiting for data..."); }
+        }
+        // setInterval(fetchIoTData, 2000); 
+    </script>
+</body>
+</html>
