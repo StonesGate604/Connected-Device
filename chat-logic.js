@@ -1,17 +1,17 @@
 const ctx = document.getElementById('iotChart').getContext('2d');
 
-// 初始化图表
+
 let chart = new Chart(ctx, {
     type: 'line',
     data: {
-        labels: [], // 时间轴
+        labels: [], 
         datasets: [{
             label: 'Temperature (°C)',
             borderColor: '#ff3b3b',
             backgroundColor: 'rgba(255, 59, 59, 0.1)',
             data: [],
             borderWidth: 2,
-            tension: 0.4, // 让曲线更平滑
+            tension: 0.4, 
             fill: true
         }, {
             label: 'Humidity (% rH)',

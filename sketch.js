@@ -4,7 +4,7 @@ let glowAlpha = 0;
 let startTime = 0;
 let isWarning = false;
 
-// 阈值设定
+
 const thresholdTemp = 60;      
 const thresholdHumidity = 30;  
 const alertDelay = 3000;      
@@ -60,7 +60,7 @@ async function fetchLatestData() {
         document.getElementById('temp-display').innerText = temp.toFixed(1);
         document.getElementById('hum-display').innerText = humidity.toFixed(0);
     } catch (error) {
-        console.error("读取 JSON 失败，请检查文件路径或本地服务器状态:", error);
+        console.error("read fail plz check the status of the server:", error);
     }
 }
 
