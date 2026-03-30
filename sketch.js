@@ -4,6 +4,7 @@ let glowAlpha = 0;
 let startTime = 0;
 let isWarning = false;
 
+const API_URL = "http://34.61.122.32:3000/latest";
 
 const thresholdTemp = 60;      
 const thresholdHumidity = 30;  
@@ -20,13 +21,9 @@ function draw() {
 
     updateTime();
 
-   
     if (temp > thresholdTemp && humidity < thresholdHumidity) {
-        
-       
         glowAlpha = lerp(glowAlpha, 255, 0.05);
         
-       
         if (startTime === 0) {
             startTime = millis();
         }
@@ -36,7 +33,6 @@ function draw() {
         }
 
     } else {
-
         glowAlpha = lerp(glowAlpha, 0, 0.1);
         startTime = 0; 
         setAlarmState(false);
@@ -51,14 +47,17 @@ function draw() {
 
 async function fetchLatestData() {
     try {
-        const response = await fetch('data.json');
+        const response = await fetch(API_URL);
         const data = await response.json();
-        
-        temp = data.temperature;
-        humidity = data.humidity;
 
-        document.getElementById('temp-display').innerText = temp.toFixed(1);
-        document.getElementById('hum-display').innerText = humidity.toFixed(0);
+        if (data.length > 0) {
+            const latest = JSON.parse(data[data.length - 1].message);
+            temp = parseFloat(latest.temperature);
+            humidity = parseFloat(latest.humidity);
+
+            document.getElementById('temp-display').innerText = temp.toFixed(1);
+            document.getElementById('hum-display').innerText = humidity.toFixed(0);
+        }
     } catch (error) {
         console.error("read fail plz check the status of the server:", error);
     }
